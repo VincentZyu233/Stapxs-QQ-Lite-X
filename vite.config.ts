@@ -77,7 +77,7 @@ export function configFactory(outPath: string): UserConfigFnObject {
             envDir: '../../',
             base: env.VITE_CDN_BASE || './',
             server: {
-                port: 8080,
+                port: 60430,
                 proxy: {
                     '/api': {
                         target: 'http://localhost:3000',

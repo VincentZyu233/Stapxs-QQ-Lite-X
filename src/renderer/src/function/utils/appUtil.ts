@@ -674,9 +674,10 @@ import { useLocalStorage } from './vuse'
  * @param address 地址
  * @param port 端口
  */
-function setQuickLogin(address: string, port: number) {
-    if (loginInfo.quickLogin != null)
-        loginInfo.quickLogin.push({ address: address, port: port })
+ 
+function setQuickLogin(_address: string, _port: number) {
+    // Note: quickLogin is managed locally in LoginPan.vue
+    // This IPC handler exists for Electron service discovery
 }
 
 /**
@@ -725,8 +726,10 @@ function stableVersionCheck() {
  * 展示更新弹窗
  * @param data 更新数据
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function showUpdateLog(data: any) {
+ 
+ 
+ 
+export function _showUpdateLog(data: any) {
     const appVersion = appInfo.version // 当前版本
     const cacheVersion = useLocalStorage<undefined | string>(
         'version',

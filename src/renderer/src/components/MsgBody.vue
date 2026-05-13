@@ -95,6 +95,7 @@
                         main: true,
                         'not-exist': !data.exist && dimNonExistentMsg,
                     }"
+                    :style="direction === 'left' && emotionBorderColor ? { borderLeftColor: emotionBorderColor } : {}"
                     @v-move-left.prevent="$emit('leftMove', data)"
                     @v-move-right.prevent="$emit('rightMove', data)"
                 >
@@ -665,7 +666,7 @@
                         <div
                             :class="{
                                 'me-send': info.includes(
-                                    runtimeData.loginInfo?.uin,
+                                    runtimeData.loginInfo?.uin ?? 0,
                                 ),
                             }"
                             @click="$emit('emojiClick', id as string, data)"
@@ -692,6 +693,12 @@
                     </a>
                 </template>
             </div>
+        </div>
+        <div
+            v-if="direction === 'left' && sessionEmotion && sessionEmotion !== '中性'"
+            class="emotion-indicator"
+        >
+            <AiEmotionLabel :session-uid="sessionUid" />
         </div>
     </div>
 </template>
@@ -744,7 +751,7 @@ import {
     vTooltip,
 } from '@renderer/function/utils/vcmd'
 import { backend } from '@renderer/runtime/backend'
-import { defineComponent, provide, useTemplateRef } from 'vue'
+import { computed, defineComponent, provide, useTemplateRef } from 'vue'
 import LazyLottie from './LazyLottie.vue'
 import { vUserTooltip } from '@renderer/function/tooltip'
 import { VueCompData } from '@renderer/function/elements/vueComp'
@@ -753,6 +760,8 @@ import JsonSegComp from './msg-component/JsonSegComp.vue'
 import XmlSegComp from './msg-component/XmlSegComp.vue'
 import useRuntimeData from '@renderer/state/runtimeData'
 import { getCm } from '@renderer/function/utils/baseUtil'
+import AiEmotionLabel from './ai/AiEmotionLabel.vue'
+import { getSessionEmotion, EMOTION_COLORS } from '@renderer/function/ai/analyzer'
 
 //#region == 声明变量 ================================================================
 const {
@@ -819,6 +828,16 @@ const emit = defineEmits<{
 const msgMain = useTemplateRef<HTMLDivElement>('msgMain')
 
 const runtimeData = useRuntimeData()
+
+const sessionUid = computed(() => {
+    if (runtimeData.nowChat) return String(runtimeData.nowChat.id)
+    return ''
+})
+const sessionEmotion = computed(() => sessionUid.value ? getSessionEmotion(sessionUid.value) : '中性')
+const emotionBorderColor = computed(() => {
+    if (!sessionEmotion.value || sessionEmotion.value === '中性') return ''
+    return (EMOTION_COLORS[sessionEmotion.value] || '') + '60'
+})
 
 const moveOptions: VMoveOptions<HTMLDivElement> = {
     moveHook: (_, move: number) => {
@@ -905,6 +924,18 @@ defineExpose({
 export default defineComponent({
     name: 'MsgBody',
     inject: ['viewer', 'mergePan'],
+    props: {
+        data: { type: Object, required: true },
+        selected: { type: Boolean, default: undefined },
+        showIcon: { type: Boolean, default: true },
+        dimNonExistentMsg: { type: Boolean, default: true },
+        special: { type: Boolean, default: false },
+        showToMe: { type: Boolean, default: true },
+        direction: { type: String, default: 'left' },
+        showAvatar: { type: Boolean, default: true },
+        exInfo: { type: Array, default: () => ['time', 'msgId'] },
+        withoutAvatar: { type: Boolean, default: false },
+    },
     data() {
         const runtimeData = useRuntimeData()
         return {
@@ -1191,28 +1222,29 @@ export default defineComponent({
             )
                 return
 
-            let windowInfo = null as {
+            // @ts-expect-error pokeAnime is temporarily disabled
+            const _windowInfo = null as {
                 x: number
                 y: number
                 width: number
                 height: number
             } | null
-            if (backend.isDesktop()) {
-                windowInfo = await backend.call(
-                    'Onebot',
-                    'win:getWindowInfo',
-                    true,
-                )
-            }
-            const message = document.getElementById('chat-' + this.data.uuid)
-            let item = document.getElementById('app')
-            if (backend.isDesktop()) {
-                item = message?.getElementsByClassName(
-                    'poke-hand',
-                )[0] as HTMLImageElement
-            }
+            // @ts-expect-error pokeAnime is temporarily disabled
+            const _item: HTMLImageElement | null = null
+            // TODO: re-enable pokeAnime feature
+            // if (backend.isDesktop()) {
+            //     _windowInfo = await backend.call(
+            //         'Onebot',
+            //         'win:getWindowInfo',
+            //         true,
+            //     )
+            //     const message = document.getElementById('chat-' + this.data.uuid)
+            //     _item = message?.getElementsByClassName(
+            //         'poke-hand',
+            //     )[0] as HTMLImageElement
+            // }
             // this.$nextTick(() => {
-            //     pokeAnime(item, windowInfo)
+            //     pokeAnime(_item, _windowInfo)
             // })
         },
 
@@ -1569,5 +1601,19 @@ export default defineComponent({
 }
 .link-view-music163 > div:first-child > div.me > div > div > div {
     background: var(--color-font-r);
+}
+</style>
+
+<style scoped>
+.emotion-indicator {
+    display: flex;
+    justify-content: flex-start;
+    padding: 0 12px;
+    margin-top: -2px;
+    margin-bottom: 2px;
+}
+.message.left .message-body .main {
+    border-left: 3px solid transparent;
+    transition: border-left-color 0.4s ease;
 }
 </style>

@@ -35,7 +35,14 @@
         />
         <div>
             <div>
-                <p>{{ data.showName }}</p>
+                <p>
+                    {{ data.showName }}
+                    <AiProfileTag
+                        v-if="data.type === 'user'"
+                        :uid="String(data.id)"
+                        :max="2"
+                    />
+                </p>
                 <div style="flex: 1" />
                 <a v-if="data.preMessage?.time" class="time">
                     {{ data.preMessage?.time.format('hour') }}
@@ -98,6 +105,7 @@ import { computed } from 'vue'
 import { BubbleBox, SessionBox } from '@renderer/function/model/box'
 import { vOverflowHide } from '@renderer/function/utils/vcmd'
 import BoxTag from './BoxTag.vue'
+import AiProfileTag from './ai/AiProfileTag.vue'
 import { friendMenuInfo } from '@renderer/function/utils/contextMenu'
 import useRuntimeData from '@renderer/state/runtimeData'
 

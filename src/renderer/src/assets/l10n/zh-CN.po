@@ -2412,3 +2412,195 @@ msgstr ""
 
 msgid "全局"
 msgstr ""
+
+msgid "AI辅助已开启"
+msgstr ""
+
+msgid "已关闭"
+msgstr ""
+
+msgid "已为该联系人启用AI辅助"
+msgstr ""
+
+msgid "已为该联系人关闭AI辅助"
+msgstr ""
+
+msgid "检查语气"
+msgstr ""
+
+msgid "AI 回复"
+msgstr ""
+
+msgid "AI 回复建议"
+msgstr ""
+
+msgid "输入框旁的检查语气按钮"
+msgstr ""
+
+msgid "Base URL"
+msgstr ""
+
+msgid "API 地址，需以 /v1 结尾"
+msgstr ""
+
+msgid "默认: https://api.deepseek.com/v1 · 支持自定义中转"
+msgstr ""
+
+msgid "模型"
+msgstr ""
+
+msgid "默认 deepseek-v4-flash"
+msgstr ""
+
+msgid "自定义模型..."
+msgstr ""
+
+msgid "连接测试"
+msgstr ""
+
+msgid "测试连接"
+msgstr ""
+
+msgid "刷新模型"
+msgstr ""
+
+msgid "调用策略"
+msgstr ""
+
+msgid "全局间隔"
+msgstr ""
+
+msgid "所有会话共享"
+msgstr ""
+
+msgid "会话冷却"
+msgstr ""
+
+msgid "同一会话两次分析之间"
+msgstr ""
+
+msgid "最少消息"
+msgstr ""
+
+msgid "对方累计消息数 ≥ N 触发"
+msgstr ""
+
+msgid "条"
+msgstr ""
+
+msgid "最少字数"
+msgstr ""
+
+msgid "对方消息总字数 ≥ N 触发"
+msgstr ""
+
+msgid "字"
+msgstr ""
+
+msgid "功能开关"
+msgstr ""
+
+msgid "自动画像分析"
+msgstr ""
+
+msgid "对方消息满足条件后自动分析"
+msgstr ""
+
+msgid "语气检查"
+msgstr ""
+
+msgid "输入框旁的检查语气按钮"
+msgstr ""
+
+msgid "智能回复"
+msgstr ""
+
+msgid "右键/AI 建议按钮生成回复"
+msgstr ""
+
+msgid "人设记忆"
+msgstr ""
+
+msgid "自动积累联系人沟通画像"
+msgstr ""
+
+msgid "已启用 AI 的联系人"
+msgstr ""
+
+msgid "已启用，暂无分析数据"
+msgstr ""
+
+msgid "取消启用"
+msgstr ""
+
+msgid "API Key"
+msgstr ""
+
+msgid "输入你的 API Key"
+msgstr ""
+
+msgid "秒"
+msgstr ""
+
+msgid "AI 聊天辅助"
+msgstr ""
+
+msgid "连接成功"
+msgstr ""
+
+msgid "连接失败"
+msgstr ""
+
+msgid "正在分析..."
+msgstr ""
+
+msgid "AI 辅助已开启"
+msgstr ""
+
+msgid "点击启用 AI 辅助"
+msgstr ""
+
+msgid "AI 正在分析..."
+msgstr ""
+
+msgid "AI 分析"
+msgstr ""
+
+msgid "情绪"
+msgstr ""
+
+msgid "意图"
+msgstr ""
+
+msgid "风格"
+msgstr ""
+
+msgid "建议"
+msgstr ""
+
+msgid "收起"
+msgstr ""
+
+msgid "AI 分析标签"
+msgstr ""
+
+msgid "语气需要注意"
+msgstr ""
+
+msgid "语气正常"
+msgstr ""
+
+msgid "建议改写"
+msgstr ""
+
+msgid "替换"
+msgstr ""
+
+msgid "还有 {n} 个标签"
+msgstr ""
+
+msgid "空消息"
+msgstr ""
+
+msgid "加载消息中..."
+msgstr ""

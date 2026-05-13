@@ -37,6 +37,11 @@
                 </span>
             </div>
             <div class="space" />
+            <AiToggle
+                v-if="session.type === 'user'"
+                :session-uid="String(session.id)"
+                class="head-ai-toggle"
+            />
             <div class="more">
                 <font-awesome-icon
                     v-if="session.isActive"
@@ -61,6 +66,7 @@ import app from '@renderer/main'
 import Info from '@renderer/pages/info/Info.vue'
 import { computed, shallowRef } from 'vue'
 import useRuntimeData from '@renderer/state/runtimeData'
+import AiToggle from '@renderer/components/ai/AiToggle.vue'
 
 const runtimeData = useRuntimeData()
 
@@ -142,3 +148,9 @@ function openChatInfoPan() {
     // }
 }
 </script>
+
+<style scoped>
+.head-ai-toggle {
+    margin-right: 4px;
+}
+</style>

@@ -29,6 +29,23 @@
         <!-- 聊天基本信息 -->
         <ChatHead :session="chat" />
 
+        <!-- AI 状态栏 -->
+        <AiStatusBar
+            :session-uid="String(chat.id)"
+            :session-type="chat.type"
+            :analyzing="analysisLoading"
+            @toggle="toggleAiForSession"
+            @analyze="openAtmosphereFloat"
+        />
+
+        <!-- AI 分析结果面板（仅私聊） -->
+        <AiAnalysisPanel
+            v-if="chat.type === 'user'"
+            :result="analysisResult"
+            :visible="analysisVisible"
+            @close="analysisVisible = false"
+        />
+
         <!-- 消息显示区 -->
         <div
             id="msgPan"
@@ -156,6 +173,14 @@
 
         <!-- 合并转发消息预览器 -->
         <MergePan ref="mergePan" />
+
+        <!-- AI 聊天气氛分析悬浮窗 -->
+        <AiAtmosphereFloat
+            :visible="atmosphereVisible"
+            :loading="atmosphereLoading"
+            :result="atmosphereResult"
+            @close="atmosphereVisible = false"
+        />
     </div>
 </template>
 
@@ -212,11 +237,32 @@ import {
     provide,
 } from 'vue'
 import { getCm } from '@renderer/function/utils/baseUtil'
+import type { AnalysisResult } from '@renderer/function/ai/analyzer'
+import { handleIncomingMessage, getCachedAnalysis } from '@renderer/function/ai/analyzer'
+import { useAiConfigStore } from '@renderer/state/aiConfig'
+import AiAnalysisPanel from '@renderer/components/ai/AiAnalysisPanel.vue'
+import AiStatusBar from '@renderer/components/ai/AiStatusBar.vue'
+import AiAtmosphereFloat from '@renderer/components/ai/AiAtmosphereFloat.vue'
+import type { AtmosphereResult } from '@renderer/components/ai/AiAtmosphereFloat.vue'
+import { analyzeAtmosphere } from '@renderer/function/ai/atmosphereAnalyzer'
+import { useContactProfileStore } from '@renderer/state/contactProfile'
+import { saveMessage, loadRecentMessages, checkStorageWarning } from '@renderer/function/storage/messageStore'
+
 //#region == 常量声明 ====================================================================
 const { chat } = defineProps<{ chat: Session }>()
 const inputMsg = defineModel<InputMsg>({ required: true })
 const headHeight = shallowRef(0)
 const bottomHeight = shallowRef(0)
+
+const aiConfig = useAiConfigStore()
+
+const analysisResult = shallowRef<AnalysisResult | null>(null)
+const analysisVisible = shallowRef(false)
+const analysisLoading = shallowRef(false)
+
+const atmosphereVisible = shallowRef(false)
+const atmosphereLoading = shallowRef(false)
+const atmosphereResult = shallowRef<AtmosphereResult | null>(null)
 
 const $t = app.config.globalProperties.$t
 const runtimeData = useRuntimeData()
@@ -267,6 +313,146 @@ Session.beforeNewMessageHook.push(async (session, _msg) => {
             scrollBottom(true)
         }, 100)
     })
+})
+
+// 消息持久化
+Session.afterNewMessageHook.push(async (session, _msg) => {
+    if (session !== chat) return
+    const msg = _msg as Msg
+    if (!msg || !msg.message_id) return
+
+    const preview = msg.plaintext?.() || msg.preMsg || ''
+    if (!preview.trim()) return
+
+    const timestamp = msg.time?.time || Date.now()
+    const senderId = msg.sender?.user_id || 0
+    const senderName = msg.sender?.name || ''
+    const dataStr = JSON.stringify(msg.serializeData?.() || {})
+
+    saveMessage(chat.id, timestamp, senderId, senderName, msg.fromMe, preview, dataStr).catch(() => {})
+})
+
+// 加载本地缓存
+Session.afterActiveHook.push(async (session) => {
+    if (session !== chat) return
+    if (chat.messageList.length >= 20) return
+
+    try {
+        const cached = await loadRecentMessages(chat.id, 20)
+        if (cached.length > 0) {
+            chat.messageList.unshift(
+                ...cached.map((c) => {
+                    try {
+                        const data = JSON.parse(c.data)
+                        return new Msg(data)
+                    } catch {
+                        return null
+                    }
+                }).filter(Boolean) as Msg[],
+            )
+        }
+    } catch { /* ignore cache miss */ }
+})
+
+// 存储用量警告
+Session.afterNewMessageHook.push(async () => {
+    try {
+        const warn = await checkStorageWarning()
+        if (warn.warning) {
+            console.warn('[Storage]', warn.message)
+        }
+    } catch { /* ignore */ }
+})
+
+// AI 自动分析
+Session.afterNewMessageHook.push(async (session, _msg) => {
+    if (session !== chat) return
+    if (chat.type !== 'user') return
+    if (!aiConfig.isWhiteListed(String(chat.id))) return
+    if (!aiConfig.autoAnalyze) return
+
+    const msg = _msg as Msg
+    if (!msg || msg.fromMe) return
+
+    const content = msg.plaintext?.() || msg.preMsg || ''
+    if (!content.trim()) return
+
+    analysisLoading.value = true
+    const result = await handleIncomingMessage(String(chat.id), content)
+    analysisLoading.value = false
+    if (result) {
+        analysisResult.value = result
+        analysisVisible.value = true
+        const profile = useContactProfileStore()
+        profile.setHistorySummary(String(chat.id), result.raw)
+        if (result.tags.length) {
+            for (const tag of result.tags) {
+                profile.addTag(String(chat.id), tag)
+            }
+        }
+    }
+})
+
+function toggleAiForSession() {
+    aiConfig.toggleWhiteList(String(chat.id))
+}
+
+ 
+async function openAtmosphereFloat() {
+    atmosphereVisible.value = true
+    atmosphereLoading.value = true
+    atmosphereResult.value = null
+
+    const messages = chat.messageList
+        .slice(-20)
+        .filter((m): m is Msg => m instanceof Msg)
+        .map(m => ({
+            fromMe: m.fromMe,
+            text: m.plaintext?.() || m.preMsg || '',
+        }))
+        .filter(m => m.text.trim())
+
+    if (messages.length === 0) {
+        atmosphereLoading.value = false
+        atmosphereResult.value = {
+            atmosphere: '消息太少',
+            otherEmotion: '',
+            otherThought: '还没有足够的消息进行分析',
+            selfEmotion: '',
+            selfThought: '',
+            suggestion: '多聊几句后再来分析吧',
+            tips: [],
+        }
+        return
+    }
+
+    try {
+        atmosphereResult.value = await analyzeAtmosphere(messages)
+    } catch {
+        atmosphereResult.value = {
+            atmosphere: '分析失败',
+            otherEmotion: '',
+            otherThought: '',
+            selfEmotion: '',
+            selfThought: '',
+            suggestion: '请检查网络连接和 API 配置',
+            tips: [],
+        }
+    } finally {
+        atmosphereLoading.value = false
+    }
+}
+
+// 加载已有缓存
+watch(() => chat?.id, () => {
+    const cached = getCachedAnalysis(String(chat.id))
+    if (cached) {
+        analysisResult.value = cached
+        analysisVisible.value = true
+    } else {
+        analysisResult.value = null
+        analysisVisible.value = false
+    }
 })
 
 // 更新顶部高度

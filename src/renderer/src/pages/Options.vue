@@ -25,6 +25,12 @@
                 <div :name="$t('高级')">
                     <OptDev />
                 </div>
+                <div :name="$t('AI')">
+                    <OptAi />
+                </div>
+                <div :name="$t('存储')">
+                    <OptStorage />
+                </div>
                 <div :name="$t('关于')">
                     <AboutPan class="opt-about" show-u-i />
                 </div>
@@ -159,8 +165,10 @@
 <script setup lang="ts">
 import BcTab from 'vue3-bcui/packages/bc-tab'
 import OptAccount from './options/OptAccount.vue'
+import OptAi from './options/OptAi.vue'
 import OptDev from './options/OptDev.vue'
 import OptFunction from './options/OptFunction.vue'
+import OptStorage from './options/OptStorage.vue'
 import OptView from './options/OptView.vue'
 
 import { openLink } from '@renderer/function/utils/appUtil'

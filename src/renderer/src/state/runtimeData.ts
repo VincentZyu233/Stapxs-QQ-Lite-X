@@ -27,6 +27,7 @@ const useRuntimeData = defineStore('runtimeData', () => {
         vibrancy: false,
         noLogin: true, // 一次都没有登陆
         dev: false,
+        sw: false,
     })
     const defaultColorMode = shallowRef<'light' | 'dark'>('light')
     const nowAdapter = shallowRef<AdapterInterface | undefined>()

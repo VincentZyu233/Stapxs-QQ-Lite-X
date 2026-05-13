@@ -118,6 +118,32 @@
                 >
                     <font-awesome-icon :icon="['fas', 'star']" />
                 </div>
+                <div
+                    v-if="session.type === 'user' && aiConfig.state.enableToneCheck"
+                    :title="$t('检查语气')"
+                    :class="{ select: toneVisible, loading: toneLoading }"
+                    @click="runToneCheck"
+                >
+                    <font-awesome-icon
+                        v-if="toneLoading"
+                        :icon="['fas', 'spinner']"
+                        spin
+                    />
+                    <font-awesome-icon v-else :icon="['fas', 'comment-dots']" />
+                </div>
+                <div
+                    v-if="session.type === 'user' && aiConfig.state.enableSmartReply"
+                    :title="$t('AI 回复')"
+                    :class="{ select: replyVisible, loading: replyLoading }"
+                    @click="runReplySuggest"
+                >
+                    <font-awesome-icon
+                        v-if="replyLoading"
+                        :icon="['fas', 'spinner']"
+                        spin
+                    />
+                    <font-awesome-icon v-else :icon="['fas', 'wand-magic-sparkles']" />
+                </div>
                 <div class="space" />
                 <div
                     class="send"
@@ -191,6 +217,20 @@
                     <font-awesome-icon :icon="['fas', 'xmark']" />
                 </div>
             </div>
+            <!-- AI 语气检查 -->
+            <AiToneCheck
+                :result="toneResult"
+                :visible="toneVisible"
+                @close="toneVisible = false"
+                @apply="applyToneRewrite"
+            />
+            <!-- AI 回复建议 -->
+            <AiReplySuggestions
+                :suggestions="replySuggestions"
+                :visible="replyVisible"
+                @close="replyVisible = false"
+                @select="applyReplySuggestion"
+            />
             <!-- 消息发送框 -->
             <div class="input">
                 <div
@@ -238,7 +278,7 @@ import {
     TempSession,
     UserSession,
 } from '@renderer/function/model/session'
-import { logger } from '@renderer/function/base'
+import { logger, popInfo } from '@renderer/function/base'
 import app from '@renderer/main'
 import { sendMsgRaw } from '@renderer/function/utils/msgUtil'
 import { delay } from '@renderer/function/utils/systemUtil'
@@ -267,6 +307,11 @@ import {
 } from '@renderer/function/utils/vuse'
 import { calcTextareaHeight } from '@renderer/function/utils/calcTextareaHiehgt'
 import useRuntimeData from '@renderer/state/runtimeData'
+import { useAiConfigStore } from '@renderer/state/aiConfig'
+import { checkTone, type ToneCheckResult } from '@renderer/function/ai/toneChecker'
+import { generateReplies, type ReplySuggestion } from '@renderer/function/ai/replyGenerator'
+import AiToneCheck from '@renderer/components/ai/AiToneCheck.vue'
+import AiReplySuggestions from '@renderer/components/ai/AiReplySuggestions.vue'
 
 const viewer: TemplateRef<undefined | InstanceType<typeof Viewer>> =
     inject('viewer')!
@@ -278,6 +323,14 @@ const { session, focusHide = false } = defineProps<{
 const inputMsg = defineModel<InputMsg>({ required: true })
 
 const runtimeData = useRuntimeData()
+const aiConfig = useAiConfigStore()
+
+const toneResult = shallowRef<ToneCheckResult | null>(null)
+const toneVisible = shallowRef(false)
+const toneLoading = shallowRef(false)
+const replySuggestions = shallowRef<ReplySuggestion[]>([])
+const replyVisible = shallowRef(false)
+const replyLoading = shallowRef(false)
 
 const emit = defineEmits<{
     sendPoke: [user: IUser]
@@ -693,6 +746,62 @@ function hoverEnd(event?: MouseEvent) {
             staticTime = undefined
         }, dTime)
     }
+}
+//#endregion
+
+//#region == AI 功能 ================================================
+async function runToneCheck() {
+    if (toneLoading.value) return
+    const text = inputMsg.value.content
+    if (!text.trim()) return
+
+    toneLoading.value = true
+    try {
+        toneResult.value = await checkTone(text)
+        toneVisible.value = true
+        replyVisible.value = false
+    } catch (e) {
+        popInfo.error('语气检查失败: ' + (e instanceof Error ? e.message : String(e)))
+    } finally {
+        toneLoading.value = false
+    }
+}
+
+function applyToneRewrite(text: string) {
+    inputMsg.value.content = text
+    toneVisible.value = false
+}
+
+async function runReplySuggest() {
+    if (replyLoading.value) return
+
+    // 收集最近消息
+    const msgs = session.messageList
+    const recent = msgs.slice(-10).map(m => {
+        const sender = m.fromMe ? '我' : '对方'
+        const text = (m as any).plaintext?.() || (m as any).preMsg || ''
+        return `${sender}: ${text}`
+    }).join('\n')
+
+    if (!recent.trim()) return
+
+    replyLoading.value = true
+    try {
+        replySuggestions.value = await generateReplies(recent)
+        replyVisible.value = true
+        toneVisible.value = false
+    } catch (e) {
+        popInfo.error('生成回复失败: ' + (e instanceof Error ? e.message : String(e)))
+    } finally {
+        replyLoading.value = false
+    }
+}
+
+function applyReplySuggestion(text: string) {
+    inputMsg.value.content = text
+    replyVisible.value = false
+    // 聚焦输入框
+    nextTick(() => mainInput.value?.focus())
 }
 //#endregion
 
